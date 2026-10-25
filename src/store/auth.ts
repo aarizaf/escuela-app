@@ -10,7 +10,7 @@ interface AuthState {
   token: string | null;
   loading: boolean;
   restore: () => Promise<void>;
-  signIn: (email: string, password: string) => Promise<void>;
+  signIn: (email: string, password: string, remember?: boolean) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -28,9 +28,10 @@ export const useAuth = create<AuthState>((set) => ({
       set({ loading: false });
     }
   },
-  async signIn(email, password) {
+  async signIn(email, password, remember = true) {
     const { token, user } = await api.login(email, password);
-    await SecureStore.setItemAsync(KEY, JSON.stringify({ token, user })).catch(() => {});
+    // Sin "Recordarme" la sesión vive solo en memoria y se pierde al cerrar la app.
+    if (remember) await SecureStore.setItemAsync(KEY, JSON.stringify({ token, user })).catch(() => {});
     set({ token, user });
   },
   async signOut() {

@@ -13,7 +13,7 @@ import ProfileScreen from '../screens/ProfileScreen';
 import PublishActivityScreen from '../screens/teacher/PublishActivityScreen';
 import PublishNewsScreen from '../screens/director/PublishNewsScreen';
 import ScheduleScreen from '../screens/student/ScheduleScreen';
-import UploadActivityScreen from '../screens/student/UploadActivityScreen';
+import StudentHomeStack from '../screens/student/StudentHomeStack';
 import { useAuth } from '../store/auth';
 import { useTheme } from '../theme';
 import { Role } from '../types';
@@ -24,7 +24,7 @@ interface TabDef { name: string; component: ComponentType; icon: IconName }
 /** Pestañas del Bottom Navigation por rol. Agregar una pantalla = agregar una línea. */
 const TABS: Record<Role, TabDef[]> = {
   student: [
-    { name: 'Actividades', component: UploadActivityScreen, icon: 'cloud-upload-outline' },
+    { name: 'Inicio', component: StudentHomeStack, icon: 'home-outline' },
     { name: 'Horario', component: ScheduleScreen, icon: 'calendar-outline' },
     { name: 'Noticias', component: NewsScreen, icon: 'newspaper-outline' },
     { name: 'Perfil', component: ProfileScreen, icon: 'person-outline' },

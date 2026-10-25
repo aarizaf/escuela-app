@@ -1,27 +1,31 @@
 import { useColorScheme } from 'react-native';
 
 const light = {
-  background: '#F5F6FA',
+  background: '#EAF5EC',
   surface: '#FFFFFF',
   text: '#14171F',
-  textMuted: '#6B7280',
-  border: '#E5E7EB',
-  primary: '#3B5BDB',
+  textMuted: '#5F6B63',
+  border: '#D5E4D8',
+  primary: '#2E7D32',
+  brand: '#1B5E20',
+  track: '#E8ECE9',
   primaryText: '#FFFFFF',
-  success: '#2F9E44',
+  success: '#2E7D32',
   warning: '#F08C00',
   danger: '#E03131',
 };
 
 const dark: typeof light = {
-  background: '#0F1117',
-  surface: '#1A1D27',
+  background: '#0E1A11',
+  surface: '#17251B',
   text: '#F3F4F6',
-  textMuted: '#9CA3AF',
-  border: '#2A2E3B',
-  primary: '#748FFC',
-  primaryText: '#0F1117',
-  success: '#51CF66',
+  textMuted: '#9DB0A2',
+  border: '#254030',
+  primary: '#66BB6A',
+  brand: '#A5D6A7',
+  track: '#2A3B2F',
+  primaryText: '#0E1A11',
+  success: '#66BB6A',
   warning: '#FFA94D',
   danger: '#FF6B6B',
 };

@@ -2,6 +2,7 @@ import {
   Activity,
   AttendanceRecord,
   Course,
+  EnrolledSubject,
   NewsItem,
   ScheduleSlot,
   Subject,
@@ -24,13 +25,27 @@ const users: (User & { password: string })[] = [
 
 let courses: Course[] = [{ id: 'c1', name: '9A', studentIds: ['u1', 'u4'] }];
 const subjects: Subject[] = [
-  { id: 's1', name: 'Matemáticas' },
-  { id: 's2', name: 'Lenguaje' },
+  { id: 's1', name: 'Matemáticas Especiales', teacherName: 'Prof. Alberto Reyes', accent: '#2F6F7E' },
+  { id: 's2', name: 'Idiomas y Lenguaje', teacherName: 'Dra. Carmen Ospina', accent: '#5BA4B5' },
+  { id: 's3', name: 'Historia Universal', teacherName: 'Prof. Jaime Pumarejo', accent: '#8A6A3D' },
+  { id: 's4', name: 'Ciencias Naturales', teacherName: 'Dra. Lucía Barrios', accent: '#3E8E45' },
+  { id: 's5', name: 'Inglés', teacherName: 'Prof. Daniel Cortés', accent: '#B3261E' },
+  { id: 's6', name: 'Educación Física', teacherName: 'Prof. Mauricio Vega', accent: '#C77700' },
 ];
+// Avance mock por materia; en producción lo calcula el backend.
+const progressBySubject: Record<string, number> = { s1: 82, s2: 74, s3: 90, s4: 68, s5: 88, s6: 95 };
 let activities: Activity[] = [
   {
     id: 'a1', title: 'Taller de álgebra', description: 'Resolver los ejercicios 1 al 10.',
-    dueDate: '2026-11-05', courseId: 'c1', subjectId: 's1', teacherId: 'u2',
+    dueDate: '2026-11-05T23:59', maxScore: 5, courseId: 'c1', subjectId: 's1', teacherId: 'u2',
+  },
+  {
+    id: 'a2', title: 'Ensayo sobre la Revolución Francesa', description: 'Entrega un ensayo de 2 páginas en PDF.',
+    dueDate: '2026-11-08T23:59', maxScore: 5, courseId: 'c1', subjectId: 's3', teacherId: 'u2',
+  },
+  {
+    id: 'a3', title: 'Informe de laboratorio', description: 'Sube las fotos y conclusiones de la práctica.',
+    dueDate: '2026-11-10', courseId: 'c1', subjectId: 's4', teacherId: 'u2',
   },
 ];
 let submissions: Submission[] = [];
@@ -41,11 +56,25 @@ let news: NewsItem[] = [
     publishedAt: '2026-10-20', authorId: 'u3',
   },
 ];
-const schedule: ScheduleSlot[] = [
-  { id: 'h1', courseId: 'c1', subjectId: 's1', weekday: 1, start: '07:00', end: '08:00' },
-  { id: 'h2', courseId: 'c1', subjectId: 's2', weekday: 1, start: '08:00', end: '09:00' },
-  { id: 'h3', courseId: 'c1', subjectId: 's1', weekday: 3, start: '09:00', end: '10:00' },
-];
+// Jornada de 7:00 a 17:00 en bloques de una hora, con almuerzo de 12:00 a 13:00 (sin clase).
+const HOURS = ['07', '08', '09', '10', '11', '13', '14', '15', '16'];
+const WEEK: Record<ScheduleSlot['weekday'], (string | null)[]> = {
+  1: ['s1', 's2', 's4', 's3', 's5', 's1', 's6', 's2', null],
+  2: ['s5', 's1', 's2', 's4', 's3', 's6', 's1', null, 's2'],
+  3: ['s1', 's3', 's5', 's2', 's4', 's1', 's2', 's3', 's6'],
+  4: ['s2', 's5', 's1', 's6', 's3', 's4', 's5', 's1', null],
+  5: ['s3', 's4', 's2', 's1', 's5', 's6', 's3', null, null],
+};
+const schedule: ScheduleSlot[] = ([1, 2, 3, 4, 5] as const).flatMap((weekday) =>
+  WEEK[weekday].flatMap((subjectId, i) =>
+    subjectId
+      ? [{
+          id: `h${weekday}${i}`, courseId: 'c1', subjectId, weekday,
+          start: `${HOURS[i]}:00`, end: `${String(Number(HOURS[i]) + 1).padStart(2, '0')}:00`,
+        }]
+      : [],
+  ),
+);
 
 const wait = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 250));
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -57,8 +86,14 @@ export const api = {
     const { password: _omit, ...user } = found;
     return wait({ token: `mock-jwt.${user.id}.${Date.now()}`, user });
   },
+  /** Siempre responde igual exista o no el correo, para no revelar qué cuentas existen. */
+  requestPasswordReset: (_email: string) => wait(true),
   getUsers: () => wait(users.map(({ password: _p, ...u }) => u)),
   getSubjects: () => wait(subjects),
+  async getEnrolledSubjects(studentId: string): Promise<EnrolledSubject[]> {
+    const enrolled = courses.some((c) => c.studentIds.includes(studentId));
+    return wait(enrolled ? subjects.map((s) => ({ ...s, progress: progressBySubject[s.id] ?? 0 })) : []);
+  },
   getCourses: () => wait(courses),
   async createCourse(name: string) {
     const c: Course = { id: uid(), name, studentIds: [] };

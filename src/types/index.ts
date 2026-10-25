@@ -16,6 +16,14 @@ export interface Course {
 export interface Subject {
   id: string;
   name: string;
+  teacherName?: string;
+  imageUrl?: string; // portada de la materia; sin ella se muestra un fondo de color
+  accent?: string;
+}
+
+/** Materia inscrita por un estudiante, con su avance académico (0-100). */
+export interface EnrolledSubject extends Subject {
+  progress: number;
 }
 
 export interface TeachingAssignment {
@@ -29,7 +37,8 @@ export interface Activity {
   id: string;
   title: string;
   description: string;
-  dueDate: string; // ISO
+  dueDate: string; // ISO; con hora ("2026-11-05T23:59") o solo fecha
+  maxScore?: number; // puntaje máximo, por defecto 5.0
   courseId: string;
   subjectId: string;
   teacherId: string;

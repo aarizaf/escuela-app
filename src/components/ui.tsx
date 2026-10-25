@@ -13,11 +13,19 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { radius, shadow, spacing, useTheme } from '../theme';
 
-export function Screen({ title, children, scroll = true }: { title?: string; children: ReactNode; scroll?: boolean }) {
+export function Screen({ title, subtitle, header, children, scroll = true }: {
+  title?: string; subtitle?: string; header?: ReactNode; children: ReactNode; scroll?: boolean;
+}) {
   const c = useTheme();
   const body = (
     <>
-      {title && <Text style={[styles.title, { color: c.text }]}>{title}</Text>}
+      {header}
+      {title && (
+        <View>
+          <Text style={[styles.title, { color: c.text }]}>{title}</Text>
+          {subtitle && <Text style={[styles.subtitle, { color: c.textMuted }]}>{subtitle}</Text>}
+        </View>
+      )}
       {children}
     </>
   );
@@ -109,7 +117,8 @@ export function H2({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   content: { padding: spacing.md, paddingBottom: spacing.xl, gap: spacing.md },
-  title: { fontSize: 28, fontWeight: '800', marginBottom: spacing.sm },
+  title: { fontSize: 28, fontWeight: '800' },
+  subtitle: { fontSize: 15, marginTop: spacing.xs },
   card: { borderRadius: radius.md, padding: spacing.md, gap: spacing.xs },
   button: { borderRadius: radius.md, paddingVertical: 14, alignItems: 'center', borderWidth: 1.5 },
   buttonText: { fontSize: 16, fontWeight: '700' },
