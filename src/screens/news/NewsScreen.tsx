@@ -15,6 +15,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Appear } from '../../components/Appear';
 import { AppHeader } from '../../components/AppHeader';
 import { Button, Card, Empty, H2, Input, Muted, Screen } from '../../components/ui';
 import { useAsync } from '../../hooks/useAsync';
@@ -180,7 +181,11 @@ export default function NewsScreen() {
           <Button label="Publicar noticia" onPress={() => setPublishing(true)} />
         )}
         {!loading && data.length === 0 && <Empty text="No hay noticias todavía." />}
-        {data.map((n) => <NewsCard key={n.id} item={n} />)}
+        {data.map((n, i) => (
+          <Appear key={n.id} index={i}>
+            <NewsCard item={n} />
+          </Appear>
+        ))}
       </Screen>
 
       {role === 'director' && (

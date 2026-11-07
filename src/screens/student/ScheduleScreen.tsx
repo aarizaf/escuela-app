@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View, useColorScheme } from 'react-native';
+import { StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { AppHeader } from '../../components/AppHeader';
 import { Card, Empty, H2, Screen } from '../../components/ui';
 import { useAsync } from '../../hooks/useAsync';

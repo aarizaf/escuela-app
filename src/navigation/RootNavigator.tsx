@@ -3,6 +3,7 @@ import { BottomTabNavigationOptions, createBottomTabNavigator } from '@react-nav
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { ComponentProps, ComponentType } from 'react';
 import { ActivityIndicator, View, useColorScheme } from 'react-native';
+import { Appear } from '../components/Appear';
 import ActivityGradingScreen from '../screens/teacher/GradingScreen';
 import AttendanceScreen from '../screens/teacher/AttendanceScreen';
 import AssignmentsScreen from '../screens/director/AssignmentsScreen';
@@ -51,6 +52,7 @@ function RoleTabs({ role }: { role: Role }) {
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
+        animation: 'fade', // transición suave al cambiar de pestaña
         tabBarActiveTintColor: c.primary,
         tabBarInactiveTintColor: c.textMuted,
         tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.border },
@@ -82,7 +84,10 @@ export default function RootNavigator() {
 
   return (
     <NavigationContainer theme={scheme === 'dark' ? DarkTheme : DefaultTheme}>
-      {user ? <RoleTabs role={user.role} /> : <LoginScreen />}
+      {/* La key reinicia el fundido al entrar o salir de sesión */}
+      <Appear key={user ? 'app' : 'login'} style={{ flex: 1 }} offset={0} duration={350}>
+        {user ? <RoleTabs role={user.role} /> : <LoginScreen />}
+      </Appear>
     </NavigationContainer>
   );
 }

@@ -7,8 +7,11 @@ import { Screen } from '../../components/ui';
 import { useAsync } from '../../hooks/useAsync';
 import { api } from '../../services/api';
 import { useAuth } from '../../store/auth';
-import { Activity, Quiz, QuizAttempt, Subject, SubjectPost, Submission } from '../../types';
+import {
+  Activity, AttendanceRecord, AttendanceSession, Quiz, QuizAttempt, Subject, SubjectPost, Submission,
+} from '../../types';
 import { ActivitiesTab } from './subject/ActivitiesTab';
+import { AttendanceTab } from './subject/AttendanceTab';
 import { PostsTab } from './subject/PostsTab';
 import { QuizzesTab, quizStatus } from './subject/QuizzesTab';
 
@@ -18,7 +21,7 @@ export type StudentStackParams = {
   Entrega: { activityId: string };
 };
 
-type Section = 'activities' | 'quizzes' | 'posts';
+type Section = 'activities' | 'quizzes' | 'posts' | 'attendance';
 
 interface SubjectData {
   subject?: Subject;
@@ -27,11 +30,13 @@ interface SubjectData {
   quizzes: Quiz[];
   attempts: QuizAttempt[];
   posts: SubjectPost[];
+  sessions: AttendanceSession[];
+  attendance: AttendanceRecord[];
 }
 
-const EMPTY: SubjectData = { activities: [], submissions: [], quizzes: [], attempts: [], posts: [] };
+const EMPTY: SubjectData = { activities: [], submissions: [], quizzes: [], attempts: [], posts: [], sessions: [], attendance: [] };
 
-/** Página de una materia: actividades, cuestionarios y noticias/guías del docente. */
+/** Página de una materia: actividades, cuestionarios, noticias/guías del docente y asistencia por QR. */
 export default function SubjectScreen({ route, navigation }: NativeStackScreenProps<StudentStackParams, 'Materia'>) {
   const { subjectId, subjectName } = route.params;
   const user = useAuth((s) => s.user)!;
@@ -41,13 +46,15 @@ export default function SubjectScreen({ route, navigation }: NativeStackScreenPr
     const courses = await api.getCourses();
     const course = courses.find((c) => c.studentIds.includes(user.id));
     if (!course) return EMPTY;
-    const [subjects, activities, submissions, quizzes, attempts, posts] = await Promise.all([
+    const [subjects, activities, submissions, quizzes, attempts, posts, sessions, attendance] = await Promise.all([
       api.getSubjects(),
       api.getActivities(course.id),
       api.getSubmissions(),
       api.getQuizzes(subjectId, course.id),
       api.getQuizAttempts(user.id),
       api.getSubjectPosts(subjectId, course.id),
+      api.getAttendanceSessions(subjectId, course.id),
+      api.getStudentAttendance(user.id),
     ]);
     return {
       subject: subjects.find((s) => s.id === subjectId),
@@ -56,6 +63,8 @@ export default function SubjectScreen({ route, navigation }: NativeStackScreenPr
       quizzes,
       attempts,
       posts,
+      sessions,
+      attendance,
     };
   }, EMPTY);
 
@@ -77,9 +86,10 @@ export default function SubjectScreen({ route, navigation }: NativeStackScreenPr
         value={section}
         onChange={setSection}
         items={[
-          { key: 'activities', label: 'Actividades', badge: pendingActivities },
-          { key: 'quizzes', label: 'Cuestionarios', badge: openQuizzes },
-          { key: 'posts', label: 'Noticias' },
+          { key: 'activities', label: 'Actividades', icon: 'document-text-outline', badge: pendingActivities },
+          { key: 'quizzes', label: 'Cuestionarios', icon: 'help-circle-outline', badge: openQuizzes },
+          { key: 'posts', label: 'Noticias', icon: 'newspaper-outline' },
+          { key: 'attendance', label: 'Asistencia', icon: 'qr-code-outline' },
         ]}
       />
 
@@ -92,6 +102,15 @@ export default function SubjectScreen({ route, navigation }: NativeStackScreenPr
       )}
       {section === 'quizzes' && <QuizzesTab quizzes={data.quizzes} attempts={data.attempts} />}
       {section === 'posts' && <PostsTab posts={data.posts} />}
+      {section === 'attendance' && (
+        <AttendanceTab
+          subjectId={subjectId}
+          subjectName={subjectName}
+          sessions={data.sessions}
+          records={data.attendance}
+          onChanged={reload}
+        />
+      )}
     </Screen>
   );
 }

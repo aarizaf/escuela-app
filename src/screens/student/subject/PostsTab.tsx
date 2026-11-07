@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { ComponentProps } from 'react';
-import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Card, Empty, H2, Muted } from '../../../components/ui';
+import { ComponentProps, useState } from 'react';
+import { Alert, Linking, Pressable, StyleSheet, Text } from 'react-native';
+import { Appear } from '../../../components/Appear';
+import { ItemCard, StatusPill } from '../../../components/ItemCard';
+import { Empty } from '../../../components/ui';
 import { radius, spacing, useTheme } from '../../../theme';
 import { Attachment, SubjectPost } from '../../../types';
 import { formatDue } from '../../../utils/date';
@@ -14,6 +16,8 @@ const KIND_ICON: Record<Attachment['kind'], IconName> = {
   other: 'attach-outline',
 };
 
+const NEW_WINDOW_MS = 3 * 24 * 3_600_000; // una publicación es "Nueva" durante 3 días
+
 function AttachmentRow({ file }: { file: Attachment }) {
   const c = useTheme();
   const open = () =>
@@ -23,11 +27,11 @@ function AttachmentRow({ file }: { file: Attachment }) {
       accessibilityRole="button"
       accessibilityLabel={`Abrir ${file.name}`}
       onPress={open}
-      style={[styles.file, { backgroundColor: c.track }]}
+      style={({ pressed }) => [styles.file, { backgroundColor: c.track, opacity: pressed ? 0.8 : 1 }]}
     >
       <Ionicons name={KIND_ICON[file.kind]} size={20} color={c.primary} />
       <Text numberOfLines={1} style={{ flex: 1, color: c.text, fontWeight: '600', fontSize: 13 }}>{file.name}</Text>
-      <Ionicons name="download-outline" size={18} color={c.textMuted} />
+      <Ionicons name="download-outline" size={18} color={c.primary} />
     </Pressable>
   );
 }
@@ -35,26 +39,32 @@ function AttachmentRow({ file }: { file: Attachment }) {
 /** Guías y noticias que los docentes publican en la materia. */
 export function PostsTab({ posts }: { posts: SubjectPost[] }) {
   const c = useTheme();
+  const [now] = useState(() => Date.now());
   if (!posts.length) return <Empty text="Aún no hay noticias ni guías en esta materia." />;
   return (
     <>
-      {posts.map((p) => (
-        <Card key={p.id}>
-          <H2>{p.title}</H2>
-          <Muted>{p.authorName} · {formatDue(p.publishedAt.slice(0, 10))}</Muted>
-          <Text style={[styles.body, { color: c.text }]}>{p.body}</Text>
-          {p.attachments.length > 0 && (
-            <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
+      {posts.map((p, i) => {
+        const isNew = now - new Date(p.publishedAt).getTime() < NEW_WINDOW_MS;
+        const hasFiles = p.attachments.length > 0;
+        return (
+          <Appear key={p.id} index={i}>
+            <ItemCard
+              icon={hasFiles ? 'document-attach' : 'megaphone'}
+              tone="primary"
+              title={p.title}
+              subtitle={`${p.authorName} · ${formatDue(p.publishedAt.slice(0, 10))}`}
+              status={isNew ? <StatusPill tone="warning" icon="sparkles" label="Nueva" /> : undefined}
+            >
+              <Text style={{ color: c.text, fontSize: 14, lineHeight: 20 }}>{p.body}</Text>
               {p.attachments.map((f) => <AttachmentRow key={f.id} file={f} />)}
-            </View>
-          )}
-        </Card>
-      ))}
+            </ItemCard>
+          </Appear>
+        );
+      })}
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { fontSize: 14, lineHeight: 20, marginTop: spacing.xs },
   file: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: radius.md },
 });

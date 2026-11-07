@@ -1,12 +1,15 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Text } from 'react-native';
 import { ComponentProps } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { Card, Chip, Empty, H2, Muted } from '../../../components/ui';
-import { spacing, useTheme } from '../../../theme';
+import { Ionicons } from '@expo/vector-icons';
+import { Appear } from '../../../components/Appear';
+import { ItemCard, MetaItem, StatusPill, Tone } from '../../../components/ItemCard';
+import { Empty } from '../../../components/ui';
+import { useTheme } from '../../../theme';
 import { Quiz, QuizAttempt } from '../../../types';
-import { formatDue } from '../../../utils/date';
+import { formatDue, timeLeft } from '../../../utils/date';
 
 export type QuizStatus = 'done' | 'open' | 'upcoming' | 'closed';
+type IconName = ComponentProps<typeof Ionicons>['name'];
 
 /** Fechas ISO locales ("YYYY-MM-DDTHH:mm") comparables como texto con la hora actual. */
 const nowIso = () => {
@@ -24,6 +27,14 @@ export function quizStatus(quiz: Quiz, attempt: QuizAttempt | undefined, now = n
 // Orden de la lista: disponibles, próximos, realizados, cerrados.
 const ORDER: Record<QuizStatus, number> = { open: 0, upcoming: 1, done: 2, closed: 3 };
 
+// Un cuestionario disponible pide acción (ámbar); uno realizado va en verde; uno perdido, en rojo.
+const LOOK: Record<QuizStatus, { tone: Tone; icon: IconName; pill: string; pillIcon: IconName }> = {
+  open: { tone: 'warning', icon: 'play-circle', pill: 'Disponible', pillIcon: 'radio-button-on' },
+  upcoming: { tone: 'muted', icon: 'calendar', pill: 'Programado', pillIcon: 'time-outline' },
+  done: { tone: 'success', icon: 'checkmark-done', pill: 'Presentado', pillIcon: 'checkmark-circle' },
+  closed: { tone: 'danger', icon: 'close-circle', pill: 'No presentado', pillIcon: 'alert-circle' },
+};
+
 /** Tests y exámenes que programan los docentes. */
 export function QuizzesTab({ quizzes, attempts }: { quizzes: Quiz[]; attempts: QuizAttempt[] }) {
   const c = useTheme();
@@ -37,44 +48,41 @@ export function QuizzesTab({ quizzes, attempts }: { quizzes: Quiz[]; attempts: Q
   if (!rows.length) return <Empty text="No hay cuestionarios programados en esta materia." />;
   return (
     <>
-      {rows.map(({ quiz, attempt, status }) => (
-        <Card key={quiz.id}>
-          <H2>{quiz.title}</H2>
-          <Muted>{quiz.description}</Muted>
-          <View style={styles.meta}>
-            <Meta icon="timer-outline" text={`${quiz.durationMinutes} min`} />
-            <Meta icon="help-circle-outline" text={`${quiz.questionCount} preguntas`} />
-            <Meta icon="ellipse-outline" text={`${(quiz.maxScore ?? 5).toFixed(1)} pts`} />
-          </View>
-          <Text style={{ color: c.textMuted, fontSize: 13 }}>
-            {status === 'upcoming' && `Se habilita: ${formatDue(quiz.opensAt)}`}
-            {status === 'open' && `Disponible hasta: ${formatDue(quiz.closesAt)}`}
-            {status === 'closed' && `Cerró: ${formatDue(quiz.closesAt)}`}
-            {status === 'done' && `Presentado: ${formatDue(attempt!.submittedAt)}`}
-          </Text>
-          {status === 'done' && (
-            <Chip selected tone="success" label={attempt?.score != null ? `Nota: ${attempt.score.toFixed(1)}` : 'Presentado'} />
-          )}
-          {status === 'open' && <Chip selected label="Disponible" />}
-          {status === 'upcoming' && <Chip label="Programado" />}
-          {status === 'closed' && <Chip tone="danger" label="No presentado" />}
-        </Card>
-      ))}
+      {rows.map(({ quiz, attempt, status }, i) => {
+        const look = LOOK[status];
+        const closing = timeLeft(quiz.closesAt);
+        return (
+          <Appear key={quiz.id} index={i}>
+            <ItemCard
+              icon={look.icon}
+              tone={look.tone}
+              title={quiz.title}
+              status={
+                <StatusPill
+                  tone={look.tone}
+                  icon={look.pillIcon}
+                  label={status === 'done' && attempt?.score != null ? `Nota ${attempt.score.toFixed(1)}` : look.pill}
+                />
+              }
+              meta={
+                <>
+                  <MetaItem icon="timer-outline" text={`${quiz.durationMinutes} min`} />
+                  <MetaItem icon="help-circle-outline" text={`${quiz.questionCount} preguntas`} />
+                  <MetaItem icon="ribbon-outline" text={`${(quiz.maxScore ?? 5).toFixed(1)} pts`} />
+                </>
+              }
+            >
+              <Text numberOfLines={2} style={{ color: c.textMuted, fontSize: 14, lineHeight: 20 }}>{quiz.description}</Text>
+              {status === 'open' && (
+                <MetaItem icon="hourglass-outline" tone={closing.tone} text={`Cierra ${formatDue(quiz.closesAt)} · ${closing.label}`} />
+              )}
+              {status === 'upcoming' && <MetaItem icon="calendar-outline" text={`Se habilita ${formatDue(quiz.opensAt)}`} />}
+              {status === 'done' && <MetaItem icon="checkmark-circle-outline" text={`Presentado ${formatDue(attempt!.submittedAt)}`} />}
+              {status === 'closed' && <MetaItem icon="close-circle-outline" tone="danger" text={`Cerró ${formatDue(quiz.closesAt)}`} />}
+            </ItemCard>
+          </Appear>
+        );
+      })}
     </>
   );
 }
-
-function Meta({ icon, text }: { icon: ComponentProps<typeof Ionicons>['name']; text: string }) {
-  const c = useTheme();
-  return (
-    <View style={styles.metaItem}>
-      <Ionicons name={icon} size={16} color={c.primary} />
-      <Text style={{ color: c.textMuted, fontSize: 13 }}>{text}</Text>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  meta: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, marginTop: spacing.xs },
-  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-});

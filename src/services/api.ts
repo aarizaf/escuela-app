@@ -1,6 +1,7 @@
 import {
   Activity,
   AttendanceRecord,
+  AttendanceSession,
   AcademicSummary,
   Course,
   EnrolledSubject,
@@ -10,6 +11,7 @@ import {
   Submission,
   NewsDraft,
   PeriodAverage,
+  QrCheckIn,
   ProfilePatch,
   Quiz,
   QuizAttempt,
@@ -146,6 +148,52 @@ const subjectPosts: SubjectPost[] = [
   },
 ];
 
+/** Fecha local con segundos ("YYYY-MM-DDTHH:mm:ss"); se compara como texto con otras fechas ISO locales. */
+const localIso = (d: Date) => {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+};
+/**
+ * DEMO: sin backend no hay estado compartido entre el teléfono del docente y el del estudiante, así que el QR
+ * lleva la clase completa y una firma. Esta firma NO es segura (el secreto viaja en la app): en producción el
+ * servidor genera y valida los tokens y esto desaparece.
+ */
+const QR_SECRET = 'demo-secret-no-usar-en-produccion';
+const sign = (text: string) => {
+  let h = 0x811c9dc5; // FNV-1a de 32 bits
+  for (const ch of `${QR_SECRET}|${text}`) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
+  return h.toString(16);
+};
+export const qrPayload = (s: AttendanceSession) => {
+  const body = ['ATT1', s.id, s.token, s.subjectId, s.courseId, s.startsAt, s.expiresAt].join('|');
+  return `${body}|${sign(body)}`;
+};
+
+const randomToken = () => Array.from({ length: 4 }, () => Math.random().toString(36).slice(2, 8)).join('');
+
+// Clases pasadas de Matemáticas con QR ya vencido: Ana asistió a 4 de 5, Luis a 3.
+const pastSession = (n: number): AttendanceSession => {
+  const start = new Date();
+  start.setDate(start.getDate() - n * 2);
+  start.setHours(7, 0, 0, 0);
+  return {
+    id: `as${n}`, courseId: 'c1', subjectId: 's1', teacherId: 'u2',
+    startsAt: localIso(start), expiresAt: localIso(new Date(start.getTime() + 15 * 60_000)), token: `tok${n}`,
+  };
+};
+const attendanceSessions: AttendanceSession[] = [1, 2, 3, 4, 5].map(pastSession);
+attendance = [
+  ...attendance,
+  ...attendanceSessions.flatMap((s, i) =>
+    (['u1', 'u4'] as const)
+      .filter((studentId) => !(studentId === 'u1' && i === 2) && !(studentId === 'u4' && i > 2))
+      .map((studentId): AttendanceRecord => ({
+        id: `ar-${s.id}-${studentId}`, courseId: s.courseId, studentId, date: s.startsAt.slice(0, 10),
+        status: 'present', subjectId: s.subjectId, sessionId: s.id, markedAt: s.startsAt, method: 'qr',
+      })),
+  ),
+];
+
 const wait = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 250));
 const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -224,10 +272,62 @@ export const api = {
   },
   async saveAttendance(records: Omit<AttendanceRecord, 'id'>[]) {
     attendance = [
-      ...attendance.filter((a) => !records.some((r) => r.studentId === a.studentId && r.date === a.date)),
-      ...records.map((r) => ({ ...r, id: uid() })),
+      // El guardado manual no pisa los registros hechos por QR.
+      ...attendance.filter((a) => a.sessionId || !records.some((r) => r.studentId === a.studentId && r.date === a.date)),
+      ...records.map((r) => ({ ...r, id: uid(), method: 'manual' as const })),
     ];
     return wait(true);
+  },
+  getAttendanceSessions: (subjectId: string, courseId: string) =>
+    wait(
+      attendanceSessions
+        .filter((s) => s.subjectId === subjectId && s.courseId === courseId)
+        .sort((a, b) => b.startsAt.localeCompare(a.startsAt)),
+    ),
+  getStudentAttendance: (studentId: string) =>
+    wait(attendance.filter((a) => a.studentId === studentId && a.sessionId)),
+  getSessionCheckIns: (sessionId: string) => wait(attendance.filter((a) => a.sessionId === sessionId)),
+  /** El docente abre una clase y obtiene el QR (válido unos minutos). Solo rol docente. */
+  async createAttendanceSession(teacherId: string, courseId: string, subjectId: string, minutes = 15) {
+    if (users.find((u) => u.id === teacherId)?.role !== 'teacher') throw new Error('Solo un docente puede generar el QR');
+    const now = new Date();
+    const session: AttendanceSession = {
+      id: uid(), courseId, subjectId, teacherId,
+      startsAt: localIso(now), expiresAt: localIso(new Date(now.getTime() + minutes * 60_000)), token: randomToken(),
+    };
+    attendanceSessions.push(session);
+    return wait(session);
+  },
+  /**
+   * Registra la asistencia al escanear el QR. El backend real debe repetir estas validaciones:
+   * el cliente nunca decide si una asistencia es válida.
+   */
+  async markAttendanceByQr(studentId: string, payload: string, expectedSubjectId?: string): Promise<QrCheckIn> {
+    const parts = payload.trim().split('|');
+    if (parts[0] !== 'ATT1' || parts.length !== 8) throw new Error('Este código QR no es de asistencia.');
+    const [, sessionId, token, subjectId, courseId, startsAt, expiresAt, signature] = parts as [string, ...string[]];
+    if (sign(parts.slice(0, 7).join('|')) !== signature) throw new Error('Código QR no válido.');
+    let session = attendanceSessions.find((s) => s.id === sessionId);
+    if (!session) {
+      // Clase creada en otro dispositivo (demo): se registra aquí para que aparezca en el historial.
+      session = { id: sessionId, courseId, subjectId, teacherId: '', startsAt, expiresAt, token };
+      attendanceSessions.push(session);
+    }
+    if (localIso(new Date()) > session.expiresAt) throw new Error('El código QR ya venció. Pide al docente que genere uno nuevo.');
+    if (expectedSubjectId && session.subjectId !== expectedSubjectId) throw new Error('Este QR es de otra materia.');
+    if (!courses.find((c) => c.id === session.courseId)?.studentIds.includes(studentId)) {
+      throw new Error('No perteneces al curso de esta clase.');
+    }
+    if (attendance.some((a) => a.sessionId === session.id && a.studentId === studentId)) {
+      throw new Error('Ya registraste tu asistencia en esta clase.');
+    }
+    const now = new Date();
+    const record: AttendanceRecord = {
+      id: uid(), courseId: session.courseId, studentId, date: localIso(now).slice(0, 10), status: 'present',
+      subjectId: session.subjectId, sessionId: session.id, markedAt: localIso(now), method: 'qr',
+    };
+    attendance = [...attendance, record];
+    return wait({ session, record });
   },
   getSchedule: (courseId: string) => wait(schedule.filter((s) => s.courseId === courseId)),
   getNews: () => wait([...news].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))),

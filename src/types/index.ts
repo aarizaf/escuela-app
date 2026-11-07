@@ -79,6 +79,27 @@ export interface AttendanceRecord {
   studentId: string;
   date: string; // YYYY-MM-DD
   status: AttendanceStatus;
+  subjectId?: string; // presente cuando la asistencia se registró por una sesión de clase
+  sessionId?: string;
+  markedAt?: string; // ISO con hora
+  method?: 'qr' | 'manual';
+}
+
+/** Clase para la que el docente genera un QR; el QR solo sirve hasta `expiresAt`. */
+export interface AttendanceSession {
+  id: string;
+  courseId: string;
+  subjectId: string;
+  teacherId: string;
+  startsAt: string; // ISO con hora
+  expiresAt: string;
+  token: string; // secreto que viaja dentro del QR
+}
+
+/** Resultado de escanear el QR: la clase y la hora a la que quedó registrada. */
+export interface QrCheckIn {
+  session: AttendanceSession;
+  record: AttendanceRecord;
 }
 
 export interface ScheduleSlot {

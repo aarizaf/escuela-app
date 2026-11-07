@@ -27,7 +27,14 @@
         "expo-image-picker",
         {
           "photosPermission": "Permite elegir tu foto de perfil desde la galería.",
-          "cameraPermission": "Permite tomar tu foto de perfil con la cámara."
+          "cameraPermission": "Permite usar la cámara para tomar tu foto de perfil y escanear el código QR de asistencia."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Permite usar la cámara para tomar tu foto de perfil y escanear el código QR de asistencia.",
+          "recordAudioAndroid": false
         }
       ],
       "expo-web-browser"

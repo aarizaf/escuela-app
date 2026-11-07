@@ -127,6 +127,7 @@ export function AppHeader({ onBack }: { onBack?: () => void }) {
   const c = useTheme();
   const user = useAuth((s) => s.user)!;
   const { open, setOpen } = useMenu();
+  const tabs = useTabNavigation();
   // Las pestañas no visibles siguen montadas: solo la pantalla en foco muestra el menú.
   const focused = useIsFocused();
 
@@ -141,13 +142,19 @@ export function AppHeader({ onBack }: { onBack?: () => void }) {
         <Ionicons name={onBack ? 'arrow-back' : 'menu'} size={onBack ? 30 : 36} color={c.text} />
       </Pressable>
       <Text style={[styles.brand, { color: c.brand }]}>HumboldtApp</Text>
-      <View style={styles.greeting}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Ir a mi perfil"
+        hitSlop={8}
+        onPress={() => tabs?.navigate('Perfil')}
+        style={styles.greeting}
+      >
         <View style={{ alignItems: 'flex-end' }}>
           <Text style={{ color: c.text, fontSize: 12 }}>¡Hola!</Text>
           <Text style={{ color: c.text, fontSize: 14, fontWeight: '800' }}>{user.name.split(' ')[0]}</Text>
         </View>
         <Avatar name={user.name} uri={user.avatarUri} size={40} />
-      </View>
+      </Pressable>
       {!onBack && <SideMenu visible={open && focused} onClose={() => setOpen(false)} />}
     </View>
   );
