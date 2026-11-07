@@ -7,7 +7,7 @@ import { useAsync } from '../../hooks/useAsync';
 import { api } from '../../services/api';
 import { useAuth } from '../../store/auth';
 import { EnrolledSubject } from '../../types';
-import { StudentStackParams } from './SubjectActivitiesScreen';
+import { StudentStackParams } from './SubjectScreen';
 
 export default function SubjectsScreen() {
   const user = useAuth((s) => s.user)!;
@@ -15,13 +15,13 @@ export default function SubjectsScreen() {
   const { data } = useAsync<EnrolledSubject[]>(() => api.getEnrolledSubjects(user.id), []);
 
   return (
-    <Screen header={<AppHeader />} title="Mis Materias" subtitle="Asignaturas inscritas">
+    <Screen swipeMenu header={<AppHeader />} title="Mis Materias" subtitle="Asignaturas inscritas">
       {data.length === 0 && <Empty text="Aún no estás inscrito en ninguna materia." />}
       {data.map((s) => (
         <SubjectCard
           key={s.id}
           subject={s}
-          onPress={() => navigation.navigate('Actividades', { subjectId: s.id, subjectName: s.name })}
+          onPress={() => navigation.navigate('Materia', { subjectId: s.id, subjectName: s.name })}
         />
       ))}
     </Screen>

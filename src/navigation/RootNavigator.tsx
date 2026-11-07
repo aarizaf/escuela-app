@@ -8,10 +8,9 @@ import AttendanceScreen from '../screens/teacher/AttendanceScreen';
 import AssignmentsScreen from '../screens/director/AssignmentsScreen';
 import CoursesScreen from '../screens/director/CoursesScreen';
 import LoginScreen from '../screens/auth/LoginScreen';
-import NewsScreen from '../screens/student/NewsScreen';
+import NewsScreen from '../screens/news/NewsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import PublishActivityScreen from '../screens/teacher/PublishActivityScreen';
-import PublishNewsScreen from '../screens/director/PublishNewsScreen';
 import ScheduleScreen from '../screens/student/ScheduleScreen';
 import StudentHomeStack from '../screens/student/StudentHomeStack';
 import { useAuth } from '../store/auth';
@@ -33,10 +32,11 @@ const TABS: Record<Role, TabDef[]> = {
     { name: 'Publicar', component: PublishActivityScreen, icon: 'create-outline' },
     { name: 'Asistencia', component: AttendanceScreen, icon: 'checkmark-done-outline' },
     { name: 'Calificar', component: ActivityGradingScreen, icon: 'ribbon-outline' },
+    { name: 'Noticias', component: NewsScreen, icon: 'newspaper-outline' },
     { name: 'Perfil', component: ProfileScreen, icon: 'person-outline' },
   ],
   director: [
-    { name: 'Noticias', component: PublishNewsScreen, icon: 'megaphone-outline' },
+    { name: 'Noticias', component: NewsScreen, icon: 'newspaper-outline' },
     { name: 'Cursos', component: CoursesScreen, icon: 'school-outline' },
     { name: 'Docentes', component: AssignmentsScreen, icon: 'people-outline' },
     { name: 'Perfil', component: ProfileScreen, icon: 'person-outline' },

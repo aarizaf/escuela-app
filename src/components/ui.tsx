@@ -1,6 +1,7 @@
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import {
   ActivityIndicator,
+  PanResponder,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,12 +12,30 @@ import {
   ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useMenu } from '../store/menu';
 import { radius, shadow, spacing, useTheme } from '../theme';
 
-export function Screen({ title, subtitle, header, children, scroll = true }: {
+/** Detecta un deslizamiento horizontal hacia la derecha y abre el menú lateral. */
+function useSwipeToOpenMenu(enabled: boolean) {
+  const setOpen = useMenu((s) => s.setOpen);
+  const [pan] = useState(() =>
+    PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_, g) => g.dx > 25 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderRelease: (_, g) => {
+        if (g.dx > 60 || g.vx > 0.4) setOpen(true);
+      },
+    }),
+  );
+  return enabled ? pan.panHandlers : {};
+}
+
+export function Screen({ title, subtitle, header, children, scroll = true, swipeMenu = false }: {
   title?: string; subtitle?: string; header?: ReactNode; children: ReactNode; scroll?: boolean;
+  /** Abre el menú lateral al deslizar hacia la derecha (solo en pantallas con AppHeader sin flecha de volver). */
+  swipeMenu?: boolean;
 }) {
   const c = useTheme();
+  const swipe = useSwipeToOpenMenu(swipeMenu);
   const body = (
     <>
       {header}
@@ -30,7 +49,7 @@ export function Screen({ title, subtitle, header, children, scroll = true }: {
     </>
   );
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.background }}>
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.background }} {...swipe}>
       {scroll ? (
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {body}

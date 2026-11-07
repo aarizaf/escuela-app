@@ -10,7 +10,7 @@ import { api } from '../../services/api';
 import { useAuth } from '../../store/auth';
 import { radius, shadow, spacing, useTheme } from '../../theme';
 import { formatDue } from '../../utils/date';
-import { StudentStackParams } from './SubjectActivitiesScreen';
+import { StudentStackParams } from './SubjectScreen';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const ACCEPTED = ['application/pdf', 'image/jpeg', 'image/png'];

@@ -1,5 +1,5 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import SubjectActivitiesScreen, { StudentStackParams } from './SubjectActivitiesScreen';
+import SubjectScreen, { StudentStackParams } from './SubjectScreen';
 import SubjectsScreen from './SubjectsScreen';
 import SubmitActivityScreen from './SubmitActivityScreen';
 
@@ -10,7 +10,7 @@ export default function StudentHomeStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="Materias" component={SubjectsScreen} />
-      <Stack.Screen name="Actividades" component={SubjectActivitiesScreen} />
+      <Stack.Screen name="Materia" component={SubjectScreen} />
       <Stack.Screen name="Entrega" component={SubmitActivityScreen} />
     </Stack.Navigator>
   );

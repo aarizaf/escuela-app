@@ -1,5 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
+import { ComponentProps } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SUBJECT_IMAGES } from '../constants/subjectImages';
 import { radius, shadow, spacing, useTheme } from '../theme';
 import { EnrolledSubject } from '../types';
 
@@ -23,6 +25,24 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
   );
 }
 
+/** Portada: imagen remota, imagen local registrada o, si no hay, color de la materia con su ícono. */
+function Cover({ subject }: { subject: EnrolledSubject }) {
+  const c = useTheme();
+  const source = subject.imageUrl ? { uri: subject.imageUrl } : SUBJECT_IMAGES[subject.id];
+  if (source) return <Image source={source} style={styles.cover} resizeMode="cover" />;
+
+  const accent = subject.accent ?? c.primary;
+  const icon = (subject.icon ?? 'book-outline') as ComponentProps<typeof Ionicons>['name'];
+  return (
+    <View style={[styles.cover, styles.coverFallback, { backgroundColor: accent }]}>
+      {/* Círculos decorativos y el ícono grande de la materia */}
+      <View style={[styles.bubble, { width: 150, height: 150, right: -40, top: -50 }]} />
+      <View style={[styles.bubble, { width: 90, height: 90, left: -25, bottom: -40 }]} />
+      <Ionicons name={icon} size={64} color="rgba(255,255,255,0.92)" />
+    </View>
+  );
+}
+
 export function SubjectCard({ subject, onPress }: { subject: EnrolledSubject; onPress: () => void }) {
   const c = useTheme();
   return (
@@ -32,13 +52,7 @@ export function SubjectCard({ subject, onPress }: { subject: EnrolledSubject; on
       onPress={onPress}
       style={({ pressed }) => [styles.card, shadow, { backgroundColor: c.surface, opacity: pressed ? 0.85 : 1 }]}
     >
-      {subject.imageUrl ? (
-        <Image source={{ uri: subject.imageUrl }} style={styles.cover} resizeMode="cover" />
-      ) : (
-        <View style={[styles.cover, styles.coverFallback, { backgroundColor: subject.accent ?? c.primary }]}>
-          <Ionicons name="book-outline" size={48} color="rgba(255,255,255,0.85)" />
-        </View>
-      )}
+      <Cover subject={subject} />
       <View style={styles.body}>
         <Text style={[styles.name, { color: c.text }]}>{subject.name}</Text>
         {subject.teacherName && <Text style={[styles.teacher, { color: c.textMuted }]}>{subject.teacherName}</Text>}
@@ -52,8 +66,9 @@ export function SubjectCard({ subject, onPress }: { subject: EnrolledSubject; on
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, overflow: 'hidden' },
-  cover: { width: '100%', height: 110 },
-  coverFallback: { alignItems: 'center', justifyContent: 'center' },
+  cover: { width: '100%', height: 120 },
+  coverFallback: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  bubble: { position: 'absolute', borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.14)' },
   body: { padding: spacing.md, gap: 2 },
   name: { fontSize: 18, fontWeight: '800' },
   teacher: { fontSize: 13 },

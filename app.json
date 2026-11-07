@@ -22,7 +22,15 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Permite elegir tu foto de perfil desde la galería.",
+          "cameraPermission": "Permite tomar tu foto de perfil con la cámara."
+        }
+      ],
+      "expo-web-browser"
     ]
   }
 }

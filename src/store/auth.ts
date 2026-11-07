@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
 import { api } from '../services/api';
-import { User } from '../types';
+import { ProfilePatch, User } from '../types';
 
 const KEY = 'session';
 
@@ -12,9 +12,10 @@ interface AuthState {
   restore: () => Promise<void>;
   signIn: (email: string, password: string, remember?: boolean) => Promise<void>;
   signOut: () => Promise<void>;
+  updateProfile: (patch: ProfilePatch) => Promise<void>;
 }
 
-export const useAuth = create<AuthState>((set) => ({
+export const useAuth = create<AuthState>((set, get) => ({
   user: null,
   token: null,
   loading: true,
@@ -33,6 +34,15 @@ export const useAuth = create<AuthState>((set) => ({
     // Sin "Recordarme" la sesión vive solo en memoria y se pierde al cerrar la app.
     if (remember) await SecureStore.setItemAsync(KEY, JSON.stringify({ token, user })).catch(() => {});
     set({ token, user });
+  },
+  async updateProfile(patch) {
+    const { user, token } = get();
+    if (!user) return;
+    const updated = await api.updateProfile(user.id, patch);
+    set({ user: updated });
+    // Solo se reescribe la sesión guardada si el usuario eligió "Recordarme".
+    const stored = await SecureStore.getItemAsync(KEY).catch(() => null);
+    if (stored) await SecureStore.setItemAsync(KEY, JSON.stringify({ token, user: updated })).catch(() => {});
   },
   async signOut() {
     await SecureStore.deleteItemAsync(KEY).catch(() => {});

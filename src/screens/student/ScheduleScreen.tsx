@@ -51,7 +51,7 @@ export default function ScheduleScreen() {
   const todaySlots = data.slots.filter((s) => s.weekday === today).sort((a, b) => a.start.localeCompare(b.start));
 
   return (
-    <Screen header={<AppHeader />} title="Mi Horario" subtitle="Semana de clases vigente">
+    <Screen swipeMenu header={<AppHeader />} title="Mi Horario" subtitle="Semana de clases vigente">
       {data.slots.length === 0 ? (
         <Empty text="Aún no hay horario publicado." />
       ) : (
