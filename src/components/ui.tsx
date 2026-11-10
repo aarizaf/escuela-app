@@ -15,24 +15,40 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMenu } from '../store/menu';
 import { radius, shadow, spacing, useTheme } from '../theme';
 
-/** Detecta un deslizamiento horizontal hacia la derecha y abre el menú lateral. */
-function useSwipeToOpenMenu(enabled: boolean) {
+const EDGE_WIDTH = 24; // franja izquierda desde donde se abre el menú en modo 'edge'
+const START_DX = 45; // cuánto debe avanzar el dedo, casi en horizontal, para tomar el gesto
+const OPEN_DX = 90; // distancia mínima al soltar para abrir el menú
+const OPEN_VX = 0.6; // o velocidad mínima (un deslizamiento rápido también abre)
+
+/**
+ * Detecta un deslizamiento horizontal hacia la derecha y abre el menú lateral. En modo 'edge' el gesto
+ * solo cuenta si el dedo empezó en el borde izquierdo, para no chocar con carruseles u otros desplazamientos
+ * horizontales. La posición inicial se registra al tocar: `gestureState.x0` solo se llena al conceder el gesto,
+ * cuando ya es tarde para decidir si tomarlo.
+ */
+function useSwipeToOpenMenu(mode: boolean | 'edge') {
   const setOpen = useMenu((s) => s.setOpen);
-  const [pan] = useState(() =>
-    PanResponder.create({
-      onMoveShouldSetPanResponderCapture: (_, g) => g.dx > 25 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
-      onPanResponderRelease: (_, g) => {
-        if (g.dx > 60 || g.vx > 0.4) setOpen(true);
+  const [pan] = useState(() => {
+    const touch = { startX: 0 };
+    return PanResponder.create({
+      onStartShouldSetPanResponderCapture: (e) => {
+        touch.startX = e.nativeEvent.pageX;
+        return false; // solo se anota dónde empezó el toque; no se toma el gesto todavía
       },
-    }),
-  );
-  return enabled ? pan.panHandlers : {};
+      onMoveShouldSetPanResponderCapture: (_, g) =>
+        (mode !== 'edge' || touch.startX < EDGE_WIDTH) && g.dx > START_DX && Math.abs(g.dx) > Math.abs(g.dy) * 2,
+      onPanResponderRelease: (_, g) => {
+        if (g.dx > OPEN_DX || g.vx > OPEN_VX) setOpen(true);
+      },
+    });
+  });
+  return mode ? pan.panHandlers : {};
 }
 
 export function Screen({ title, subtitle, header, children, scroll = true, swipeMenu = false }: {
   title?: string; subtitle?: string; header?: ReactNode; children: ReactNode; scroll?: boolean;
   /** Abre el menú lateral al deslizar hacia la derecha (solo en pantallas con AppHeader sin flecha de volver). */
-  swipeMenu?: boolean;
+  swipeMenu?: boolean | 'edge';
 }) {
   const c = useTheme();
   const swipe = useSwipeToOpenMenu(swipeMenu);

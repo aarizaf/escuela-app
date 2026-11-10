@@ -8,10 +8,11 @@ import { useAsync } from '../../hooks/useAsync';
 import { api } from '../../services/api';
 import { useAuth } from '../../store/auth';
 import {
-  Activity, AttendanceRecord, AttendanceSession, Quiz, QuizAttempt, Subject, SubjectPost, Submission,
+  Activity, AttendanceRecord, AttendanceSession, GradeEntry, Quiz, QuizAttempt, Subject, SubjectPost, Submission,
 } from '../../types';
 import { ActivitiesTab } from './subject/ActivitiesTab';
 import { AttendanceTab } from './subject/AttendanceTab';
+import { GradesTab } from './subject/GradesTab';
 import { PostsTab } from './subject/PostsTab';
 import { QuizzesTab, quizStatus } from './subject/QuizzesTab';
 
@@ -21,7 +22,7 @@ export type StudentStackParams = {
   Entrega: { activityId: string };
 };
 
-type Section = 'activities' | 'quizzes' | 'posts' | 'attendance';
+type Section = 'activities' | 'quizzes' | 'posts' | 'attendance' | 'grades';
 
 interface SubjectData {
   subject?: Subject;
@@ -32,9 +33,10 @@ interface SubjectData {
   posts: SubjectPost[];
   sessions: AttendanceSession[];
   attendance: AttendanceRecord[];
+  grades: GradeEntry[];
 }
 
-const EMPTY: SubjectData = { activities: [], submissions: [], quizzes: [], attempts: [], posts: [], sessions: [], attendance: [] };
+const EMPTY: SubjectData = { activities: [], submissions: [], quizzes: [], attempts: [], posts: [], sessions: [], attendance: [], grades: [] };
 
 /** Página de una materia: actividades, cuestionarios, noticias/guías del docente y asistencia por QR. */
 export default function SubjectScreen({ route, navigation }: NativeStackScreenProps<StudentStackParams, 'Materia'>) {
@@ -46,7 +48,7 @@ export default function SubjectScreen({ route, navigation }: NativeStackScreenPr
     const courses = await api.getCourses();
     const course = courses.find((c) => c.studentIds.includes(user.id));
     if (!course) return EMPTY;
-    const [subjects, activities, submissions, quizzes, attempts, posts, sessions, attendance] = await Promise.all([
+    const [subjects, activities, submissions, quizzes, attempts, posts, sessions, attendance, grades] = await Promise.all([
       api.getSubjects(),
       api.getActivities(course.id),
       api.getSubmissions(),
@@ -55,6 +57,7 @@ export default function SubjectScreen({ route, navigation }: NativeStackScreenPr
       api.getSubjectPosts(subjectId, course.id),
       api.getAttendanceSessions(subjectId, course.id),
       api.getStudentAttendance(user.id),
+      api.getSubjectGrades(subjectId, user.id),
     ]);
     return {
       subject: subjects.find((s) => s.id === subjectId),
@@ -65,6 +68,7 @@ export default function SubjectScreen({ route, navigation }: NativeStackScreenPr
       posts,
       sessions,
       attendance,
+      grades,
     };
   }, EMPTY);
 
@@ -89,6 +93,7 @@ export default function SubjectScreen({ route, navigation }: NativeStackScreenPr
           { key: 'activities', label: 'Actividades', icon: 'document-text-outline', badge: pendingActivities },
           { key: 'quizzes', label: 'Cuestionarios', icon: 'help-circle-outline', badge: openQuizzes },
           { key: 'posts', label: 'Noticias', icon: 'newspaper-outline' },
+          { key: 'grades', label: 'Calificaciones', icon: 'ribbon-outline' },
           { key: 'attendance', label: 'Asistencia', icon: 'qr-code-outline' },
         ]}
       />
@@ -102,6 +107,7 @@ export default function SubjectScreen({ route, navigation }: NativeStackScreenPr
       )}
       {section === 'quizzes' && <QuizzesTab quizzes={data.quizzes} attempts={data.attempts} />}
       {section === 'posts' && <PostsTab posts={data.posts} />}
+      {section === 'grades' && <GradesTab grades={data.grades} />}
       {section === 'attendance' && (
         <AttendanceTab
           subjectId={subjectId}

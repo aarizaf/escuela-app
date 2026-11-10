@@ -26,15 +26,15 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
 }
 
 /** Portada: imagen remota, imagen local registrada o, si no hay, color de la materia con su ícono. */
-function Cover({ subject }: { subject: EnrolledSubject }) {
+function Cover({ subject, height }: { subject: EnrolledSubject; height: number }) {
   const c = useTheme();
   const source = subject.imageUrl ? { uri: subject.imageUrl } : SUBJECT_IMAGES[subject.id];
-  if (source) return <Image source={source} style={styles.cover} resizeMode="cover" />;
+  if (source) return <Image source={source} style={[styles.cover, { height }]} resizeMode="cover" />;
 
   const accent = subject.accent ?? c.primary;
   const icon = (subject.icon ?? 'book-outline') as ComponentProps<typeof Ionicons>['name'];
   return (
-    <View style={[styles.cover, styles.coverFallback, { backgroundColor: accent }]}>
+    <View style={[styles.cover, styles.coverFallback, { height, backgroundColor: accent }]}>
       {/* Círculos decorativos y el ícono grande de la materia */}
       <View style={[styles.bubble, { width: 150, height: 150, right: -40, top: -50 }]} />
       <View style={[styles.bubble, { width: 90, height: 90, left: -25, bottom: -40 }]} />
@@ -43,7 +43,9 @@ function Cover({ subject }: { subject: EnrolledSubject }) {
   );
 }
 
-export function SubjectCard({ subject, onPress }: { subject: EnrolledSubject; onPress: () => void }) {
+export function SubjectCard({ subject, onPress, coverHeight = 120 }: {
+  subject: EnrolledSubject; onPress: () => void; coverHeight?: number;
+}) {
   const c = useTheme();
   return (
     <Pressable
@@ -52,7 +54,7 @@ export function SubjectCard({ subject, onPress }: { subject: EnrolledSubject; on
       onPress={onPress}
       style={({ pressed }) => [styles.card, shadow, { backgroundColor: c.surface, opacity: pressed ? 0.85 : 1 }]}
     >
-      <Cover subject={subject} />
+      <Cover subject={subject} height={coverHeight} />
       <View style={styles.body}>
         <Text style={[styles.name, { color: c.text }]}>{subject.name}</Text>
         {subject.teacherName && <Text style={[styles.teacher, { color: c.textMuted }]}>{subject.teacherName}</Text>}

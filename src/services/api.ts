@@ -4,6 +4,7 @@ import {
   AttendanceSession,
   AcademicSummary,
   Course,
+  GradeEntry,
   EnrolledSubject,
   NewsItem,
   ScheduleSlot,
@@ -194,6 +195,27 @@ attendance = [
   ),
 ];
 
+// Notas de prueba (año lectivo: P1 feb-abr, P2 abr-jun, P3 jul-sep, P4 oct-nov).
+const grades: GradeEntry[] = [
+  { id: 'g1', studentId: 'u1', subjectId: 's1', period: 1, title: 'Taller 1: Álgebra', score: 4.5, publishedAt: '2026-02-27' },
+  { id: 'g2', studentId: 'u1', subjectId: 's1', period: 1, title: 'Quiz 1', score: 4.0, publishedAt: '2026-03-13' },
+  { id: 'g3', studentId: 'u1', subjectId: 's1', period: 1, title: 'Examen del periodo', score: 4.2, publishedAt: '2026-04-10', comment: 'Buen manejo de ecuaciones.' },
+  { id: 'g4', studentId: 'u1', subjectId: 's1', period: 2, title: 'Taller 2: Funciones', score: 4.8, publishedAt: '2026-05-08' },
+  { id: 'g5', studentId: 'u1', subjectId: 's1', period: 2, title: 'Quiz 2', score: 4.3, publishedAt: '2026-05-22' },
+  { id: 'g6', studentId: 'u1', subjectId: 's1', period: 2, title: 'Examen del periodo', score: 4.4, publishedAt: '2026-06-12' },
+  { id: 'g7', studentId: 'u1', subjectId: 's1', period: 3, title: 'Taller 3: Matrices', score: 3.5, publishedAt: '2026-08-14', comment: 'Revisar la multiplicación de matrices.' },
+  { id: 'g8', studentId: 'u1', subjectId: 's1', period: 3, title: 'Quiz 3', score: 4.0, publishedAt: '2026-08-28' },
+  { id: 'g9', studentId: 'u1', subjectId: 's1', period: 3, title: 'Examen del periodo', score: 3.9, publishedAt: '2026-09-18' },
+  { id: 'g10', studentId: 'u1', subjectId: 's1', period: 4, title: 'Taller 4: Vectores', score: 4.6, publishedAt: '2026-10-23' },
+  { id: 'g11', studentId: 'u1', subjectId: 's3', period: 1, title: 'Ensayo: Edad Media', score: 4.7, publishedAt: '2026-03-20' },
+  { id: 'g12', studentId: 'u1', subjectId: 's3', period: 2, title: 'Exposición', score: 4.4, publishedAt: '2026-05-29' },
+  { id: 'g13', studentId: 'u1', subjectId: 's3', period: 3, title: 'Evaluación escrita', score: 2.8, publishedAt: '2026-09-04', comment: 'Conviene repasar las causas de la Revolución Industrial.' },
+  { id: 'g14', studentId: 'u1', subjectId: 's4', period: 1, title: 'Informe de laboratorio 1', score: 3.9, publishedAt: '2026-03-27' },
+  { id: 'g15', studentId: 'u1', subjectId: 's4', period: 2, title: 'Informe de laboratorio 2', score: 4.1, publishedAt: '2026-06-05' },
+  { id: 'g16', studentId: 'u4', subjectId: 's1', period: 1, title: 'Taller 1: Álgebra', score: 3.5, publishedAt: '2026-02-27' },
+  { id: 'g17', studentId: 'u4', subjectId: 's1', period: 2, title: 'Taller 2: Funciones', score: 3.8, publishedAt: '2026-05-08' },
+];
+
 const wait = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 250));
 const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -225,6 +247,9 @@ export const api = {
   },
   getUsers: () => wait(users.map(({ password: _p, ...u }) => u)),
   getSubjects: () => wait(subjects),
+  /** Notas publicadas por el docente al estudiante en una materia, de los 4 periodos. */
+  getSubjectGrades: (subjectId: string, studentId: string) =>
+    wait(grades.filter((g) => g.subjectId === subjectId && g.studentId === studentId)),
   getQuizzes: (subjectId: string, courseId: string) =>
     wait(quizzes.filter((q) => q.subjectId === subjectId && q.courseId === courseId)),
   getQuizAttempts: (studentId: string) => wait(quizAttempts.filter((a) => a.studentId === studentId)),

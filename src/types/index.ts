@@ -18,6 +18,18 @@ export interface PeriodAverage {
   average: number | null; // escala 0-5; null = aún sin notas
 }
 
+/** Nota que el docente publica a un estudiante dentro de un periodo de una materia (escala 0-5). */
+export interface GradeEntry {
+  id: string;
+  studentId: string;
+  subjectId: string;
+  period: 1 | 2 | 3 | 4;
+  title: string; // "Taller 1", "Parcial"…
+  score: number;
+  publishedAt: string; // YYYY-MM-DD
+  comment?: string;
+}
+
 export interface AcademicSummary {
   periods: PeriodAverage[];
   overall: number | null;
