@@ -37,7 +37,17 @@
           "recordAudioAndroid": false
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#1B5E20",
+          "image": "./assets/images/logo.png",
+          "imageWidth": 140,
+          "resizeMode": "contain"
+        }
+      ],
+      "expo-font"
     ]
   }
 }
